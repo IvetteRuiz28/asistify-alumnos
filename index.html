@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Asistify — Registrar Asistencia</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: #F1F5F9;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .card {
+      background: #fff;
+      border-radius: 20px;
+      padding: 36px 28px;
+      width: 100%;
+      max-width: 420px;
+      box-shadow: 0 4px 24px rgba(0,0,0,0.10);
+      text-align: center;
+    }
+
+    .logo { font-size: 48px; margin-bottom: 8px; }
+
+    h1 {
+      font-size: 22px;
+      font-weight: 700;
+      color: #1E293B;
+      margin-bottom: 4px;
+    }
+
+    .subtitle {
+      font-size: 13px;
+      color: #64748B;
+      margin-bottom: 24px;
+    }
+
+    .info-box {
+      background: #EFF6FF;
+      border: 1px solid #BFDBFE;
+      border-radius: 10px;
+      padding: 12px 16px;
+      margin-bottom: 20px;
+      text-align: left;
+    }
+
+    .info-box p { font-size: 13px; color: #1E40AF; line-height: 1.6; }
+    .info-box span { font-weight: 700; }
+
+    label {
+      display: block;
+      text-align: left;
+      font-size: 11px;
+      font-weight: 700;
+      color: #64748B;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+
+    input {
+      width: 100%;
+      padding: 12px 16px;
+      border: 1.5px solid #E2E8F0;
+      border-radius: 10px;
+      font-size: 15px;
+      color: #1E293B;
+      background: #F8FAFC;
+      outline: none;
+      transition: border-color 0.2s;
+      margin-bottom: 16px;
+    }
+
+    input:focus { border-color: #2563EB; background: #fff; }
+
+    .btn-asistencia {
+      width: 100%;
+      padding: 16px;
+      background: #2563EB;
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      font-size: 17px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.1s;
+      margin-top: 8px;
+    }
+
+    .btn-asistencia:hover:not(:disabled) { background: #1D4ED8; transform: translateY(-1px); }
+    .btn-asistencia:active { transform: translateY(0); }
+    .btn-asistencia:disabled { background: #94A3B8; cursor: not-allowed; transform: none; }
+
+    .mensaje {
+      margin-top: 16px;
+      padding: 12px 16px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 500;
+      display: none;
+    }
+
+    .mensaje.exito   { background: #D1FAE5; color: #065F46; display: block; }
+    .mensaje.error   { background: #FEE2E2; color: #991B1B; display: block; }
+    .mensaje.info    { background: #DBEAFE; color: #1E40AF; display: block; }
+    .mensaje.warning { background: #FEF3C7; color: #92400E; display: block; }
+
+    .sesion-cerrada {
+      padding: 20px;
+      background: #FEF3C7;
+      border-radius: 12px;
+      color: #92400E;
+      font-size: 15px;
+      font-weight: 600;
+      display: none;
+    }
+
+    .ya-registrado {
+      padding: 20px;
+      background: #D1FAE5;
+      border-radius: 12px;
+      color: #065F46;
+      font-size: 15px;
+      font-weight: 600;
+      display: none;
+    }
+
+    .pin-section { margin-bottom: 16px; }
+
+    .footer {
+      margin-top: 24px;
+      font-size: 11px;
+      color: #94A3B8;
+    }
+
+    #cambiar-matricula {
+      background: none;
+      border: none;
+      color: #2563EB;
+      font-size: 12px;
+      cursor: pointer;
+      text-decoration: underline;
+      margin-top: 4px;
+      display: block;
+    }
+  </style>
+</head>
+<body>
+<div class="card">
+  <div class="logo">📲</div>
+  <h1>Asistify</h1>
+  <p class="subtitle">Registro de asistencia en laboratorio</p>
+
+  <!-- Estado: sesión cerrada -->
+  <div class="sesion-cerrada" id="sesion-cerrada">
+    ⚠️ No hay una sesión activa en este laboratorio.<br>
+    <small style="font-weight:400; font-size:13px;">Espera a que tu docente inicie la clase.</small>
+  </div>
+
+  <!-- Estado: ya registrado -->
+  <div class="ya-registrado" id="ya-registrado">
+    ✅ ¡Tu asistencia ya fue registrada en esta sesión!
+  </div>
+
+  <!-- Formulario principal -->
+  <div id="formulario">
+    <!-- Info de sesión -->
+    <div class="info-box" id="info-sesion" style="display:none">
+      <p>🔬 <span id="txt-lab">—</span></p>
+      <p>👩‍🏫 Sesión: <span id="txt-sesion">—</span></p>
+    </div>
+
+    <!-- Matrícula -->
+    <div id="campo-matricula">
+      <label for="matricula">Tu Matrícula</label>
+      <input type="text" id="matricula" placeholder="Ej. 230810001"
+             maxlength="20" autocomplete="off" />
+      <button id="cambiar-matricula" style="display:none"
+              onclick="cambiarMatricula()">✏️ Cambiar matrícula</button>
+    </div>
+
+    <!-- PIN (aparece después de matrícula) -->
+    <div class="pin-section" id="campo-pin" style="display:none">
+      <label for="pin">PIN de la clase (3 dígitos)</label>
+      <input type="number" id="pin" placeholder="Ej. 427"
+             maxlength="3" autocomplete="off" />
+      <small style="color:#64748B; font-size:12px;">
+        Tu docente tiene el PIN en pantalla. Cámbia cada minuto.
+      </small>
+    </div>
+
+    <button class="btn-asistencia" id="btn-asistir" onclick="registrarAsistencia()">
+      ✋ Confirmar Asistencia
+    </button>
+
+    <div class="mensaje" id="mensaje"></div>
+  </div>
+
+  <div class="footer">Asistify © K5 Laboratorios</div>
+</div>
+
+<script>
+  // ─── Configuración de Supabase ─────────────────────────────
+  const SUPABASE_URL = 'https://ovhqaunpfmbblnvvvaux.supabase.co';
+  const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im92aHFhdW5wZm1iYmxudnZ2YXV4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzM1MjA5MjUsImV4cCI6MjA4OTA5NjkyNX0.5jK-EtFpJUElvs0ffBTbVxxrR7bSg9W4b38XMgiqbz8';
+
+  const api = (path, opts = {}) =>
+    fetch(`${SUPABASE_URL}/rest/v1/${path}`, {
+      headers: {
+        'apikey': SUPABASE_KEY,
+        'Authorization': `Bearer ${SUPABASE_KEY}`,
+        'Content-Type': 'application/json',
+        'Prefer': opts.prefer || 'return=representation',
+        ...opts.headers
+      },
+      ...opts
+    }).then(r => r.json());
+
+  // ─── Leer parámetros de la URL ────────────────────────────
+  const params  = new URLSearchParams(location.search);
+  const ID_LAB  = parseInt(params.get('lab'));
+  const ID_SES  = parseInt(params.get('sesion'));
+
+  let sesionInfo = null;
+
+  // ─── Al cargar la página ──────────────────────────────────
+  window.onload = async () => {
+    if (!ID_LAB || !ID_SES) {
+      mostrarMensaje('URL inválida. Escanea el QR del docente.', 'error');
+      document.getElementById('btn-asistir').disabled = true;
+      return;
+    }
+
+    // Verificar si la sesión existe y está ABIERTA
+    const sesiones = await api(
+      `sesion_clases?id_sesion=eq.${ID_SES}&id_lab=eq.${ID_LAB}&select=id_sesion,estado,pin_acceso,id_grupo,id_lab`
+    );
+
+    if (!sesiones.length || sesiones[0].estado !== 'ABIERTA') {
+      document.getElementById('sesion-cerrada').style.display = 'block';
+      document.getElementById('formulario').style.display = 'none';
+      return;
+    }
+
+    sesionInfo = sesiones[0];
+    document.getElementById('txt-lab').textContent  = `Laboratorio ${ID_LAB}`;
+    document.getElementById('txt-sesion').textContent = `#${ID_SES}`;
+    document.getElementById('info-sesion').style.display = 'block';
+
+    // Mostrar PIN si está habilitado
+    if (sesionInfo.pin_acceso) {
+      document.getElementById('campo-pin').style.display = 'block';
+    }
+
+    // Recuperar matrícula guardada
+    const matGuardada = localStorage.getItem('asistify_matricula');
+    if (matGuardada) {
+      document.getElementById('matricula').value = matGuardada;
+      document.getElementById('matricula').disabled = true;
+      document.getElementById('cambiar-matricula').style.display = 'block';
+      // Verificar si ya se registró esta sesión
+      await verificarYaRegistrado(matGuardada);
+    }
+  };
+
+  // ─── Verificar si ya registró asistencia ─────────────────
+  async function verificarYaRegistrado(matricula) {
+    const existe = await api(
+      `asistencia?id_sesion=eq.${ID_SES}&matricula=eq.${matricula}&select=id_asistencia`
+    );
+    if (existe.length > 0) {
+      document.getElementById('ya-registrado').style.display = 'block';
+      document.getElementById('formulario').style.display = 'none';
+    }
+  }
+
+  // ─── Registrar asistencia ─────────────────────────────────
+  async function registrarAsistencia() {
+    const matricula = document.getElementById('matricula').value.trim();
+    const pinIngresado = document.getElementById('pin').value.trim();
+
+    if (!matricula) {
+      mostrarMensaje('Ingresa tu matrícula.', 'warning');
+      return;
+    }
+
+    // Validar PIN si existe
+    if (sesionInfo && sesionInfo.pin_acceso) {
+      if (!pinIngresado) {
+        mostrarMensaje('Ingresa el PIN que muestra tu docente.', 'warning');
+        return;
+      }
+      if (parseInt(pinIngresado) !== sesionInfo.pin_acceso) {
+        mostrarMensaje('PIN incorrecto. Verifica con tu docente.', 'error');
+        return;
+      }
+    }
+
+    const btn = document.getElementById('btn-asistir');
+    btn.disabled = true;
+    btn.textContent = 'Registrando...';
+
+    // Guardar matrícula en localStorage
+    localStorage.setItem('asistify_matricula', matricula);
+
+    // Verificar que el alumno existe
+    const alumno = await api(`alumnos?matricula=eq.${matricula}&select=matricula,nombre_alumno`);
+    if (!alumno.length) {
+      mostrarMensaje('Matrícula no encontrada. Verifica e intenta de nuevo.', 'error');
+      btn.disabled = false;
+      btn.textContent = '✋ Confirmar Asistencia';
+      return;
+    }
+
+    // Verificar que no se haya registrado ya
+    const duplicado = await api(
+      `asistencia?id_sesion=eq.${ID_SES}&matricula=eq.${matricula}&select=id_asistencia`
+    );
+    if (duplicado.length > 0) {
+      document.getElementById('ya-registrado').style.display = 'block';
+      document.getElementById('formulario').style.display = 'none';
+      return;
+    }
+
+    // Insertar asistencia
+    const resultado = await api('asistencia', {
+      method: 'POST',
+      prefer: 'return=minimal',
+      body: JSON.stringify({
+        id_sesion: ID_SES,
+        matricula: matricula,
+        estatus: 'PRESENTE',
+        hora_registro: new Date().toISOString()
+      })
+    });
+
+    if (resultado && resultado.code) {
+      mostrarMensaje(`Error al registrar: ${resultado.message}`, 'error');
+      btn.disabled = false;
+      btn.textContent = '✋ Confirmar Asistencia';
+    } else {
+      // Éxito
+      document.getElementById('formulario').style.display = 'none';
+      document.getElementById('ya-registrado').style.display = 'block';
+      document.getElementById('ya-registrado').innerHTML =
+        `✅ ¡Listo, <strong>${alumno[0].nombre_alumno}</strong>!<br>
+         <small style="font-weight:400">Tu asistencia fue registrada correctamente.</small>`;
+    }
+  }
+
+  // ─── Cambiar matrícula ────────────────────────────────────
+  function cambiarMatricula() {
+    document.getElementById('matricula').disabled = false;
+    document.getElementById('matricula').value = '';
+    document.getElementById('matricula').focus();
+    document.getElementById('cambiar-matricula').style.display = 'none';
+    localStorage.removeItem('asistify_matricula');
+  }
+
+  // ─── Mostrar mensaje ──────────────────────────────────────
+  function mostrarMensaje(texto, tipo) {
+    const el = document.getElementById('mensaje');
+    el.textContent = texto;
+    el.className = `mensaje ${tipo}`;
+  }
+</script>
+</body>
+</html>
